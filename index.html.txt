@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Living Home 🏠</title>
+<style>
+body { margin:0; overflow:hidden; background:#222; }
+canvas { display:block; margin:auto; background:#3c8d2f; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas" width="900" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let level = 1;
+let score = 0;
+let target = 15;
+let gameOver = false;
+
+const player = {
+    x: 430,
+    y: 480,
+    width: 50,
+    height: 80,
+    speed: 6
+};
+
+let items = [];
+
+document.addEventListener("keydown", function(e){
+    if(!gameOver){
+
+        if(e.key === "ArrowLeft"){
+            player.x -= player.speed;
+        }
+
+        if(e.key === "ArrowRight"){
+            player.x += player.speed;
+        }
+
+        if(e.key === "ArrowUp"){
+            player.y -= player.speed;
+        }
+
+        if(e.key === "ArrowDown"){
+            player.y += player.speed;
+        }
+
+        // Keep player inside canvas
+        player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+        player.y = Math.max(0, Math.min(canvas.height - player.height, player.y));
+    }
+});
+
+    // Restart game
+    if(gameOver && e.key === "r"){
+        restartGame();
+    }
+
+/* ================= SPAWN ITEMS ================= */
+function spawnItem(){
+    const types1 = ["brick","snake","flower"];
+    const types2 = ["brick","plastic","glass"];
+    let type = level === 1 ?
+        types1[Math.floor(Math.random()*3)] :
+        types2[Math.floor(Math.random()*3)];
+
+    items.push({
+        x: Math.random()*(canvas.width-40),
+        y: -40,
+        width:40,
+        height:40,
+        type:type
+    });
+}
+
+/* ================= DRAW MAEL ================= */
+function drawPlayer(){
+    ctx.fillStyle = "#f1c27d";
+    ctx.beginPath();
+    ctx.arc(player.x+25, player.y+15, 12, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = "blue";
+    ctx.fillRect(player.x+15, player.y+25, 20, 30);
+
+    ctx.strokeStyle = "#f1c27d";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(player.x+15, player.y+30);
+    ctx.lineTo(player.x, player.y+50);
+    ctx.moveTo(player.x+35, player.y+30);
+    ctx.lineTo(player.x+50, player.y+50);
+    ctx.stroke();
+
+    ctx.strokeStyle = "black";
+    ctx.beginPath();
+    ctx.moveTo(player.x+20, player.y+55);
+    ctx.lineTo(player.x+15, player.y+80);
+    ctx.moveTo(player.x+30, player.y+55);
+    ctx.lineTo(player.x+35, player.y+80);
+    ctx.stroke();
+}
+
+/* ================= DRAW ITEMS ================= */
+function drawItems(){
+    items.forEach(item=>{
+        if(item.type==="brick") drawBrick(item);
+        if(item.type==="snake") drawSnake(item);
+        if(item.type==="flower") drawFlower(item);
+        if(item.type==="plastic") drawPlastic(item);
+        if(item.type==="glass") drawGlass(item);
+    });
+}
+
+function drawBrick(item){
+    ctx.fillStyle="brown";
+    ctx.fillRect(item.x,item.y,40,25);
+    ctx.strokeRect(item.x,item.y,40,25);
+}
+
+function drawSnake(item){
+    ctx.strokeStyle="green";
+    ctx.lineWidth=5;
+    ctx.beginPath();
+    ctx.moveTo(item.x,item.y+20);
+    ctx.quadraticCurveTo(item.x+20,item.y,item.x+40,item.y+20);
+    ctx.stroke();
+}
+
+function drawFlower(item){
+    ctx.fillStyle="pink";
+    ctx.beginPath();
+    ctx.arc(item.x+20,item.y+20,10,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle="yellow";
+    ctx.beginPath();
+    ctx.arc(item.x+20,item.y+20,4,0,Math.PI*2);
+    ctx.fill();
+}
+
+function drawPlastic(item){
+    ctx.fillStyle="blue";
+    ctx.fillRect(item.x+10,item.y,20,40);
+}
+
+function drawGlass(item){
+    ctx.fillStyle="cyan";
+    ctx.beginPath();
+    ctx.moveTo(item.x+10,item.y);
+    ctx.lineTo(item.x+30,item.y);
+    ctx.lineTo(item.x+25,item.y+40);
+    ctx.lineTo(item.x+15,item.y+40);
+    ctx.closePath();
+    ctx.fill();
+}
+
+/* ================= GAME LOGIC ================= */
+function updateItems(){
+    items.forEach((item,index)=>{
+        item.y += 4;
+
+        if(collision(player,item)){
+            if(item.type==="brick"){
+                score++;
+                items.splice(index,1);
+            } else {
+                gameOver = true; // ❌ instant game over
+            }
+        }
+
+        if(item.y > canvas.height)
+            items.splice(index,1);
+    });
+}
+
+function collision(a,b){
+    return a.x < b.x+b.width &&
+           a.x+a.width > b.x &&
+           a.y < b.y+b.height &&
+           a.y+a.height > b.y;
+}
+
+/* ================= UI ================= */
+function drawUI(){
+    ctx.fillStyle="white";
+    ctx.font="20px Arial";
+    ctx.fillText("Living Home - Forest Zone",20,30);
+    ctx.fillText("Bricks: "+score+"/"+target,20,60);
+}
+
+/* ================= GAME OVER SCREEN ================= */
+function drawGameOver(){
+    ctx.fillStyle="rgba(0,0,0,0.7)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.fillStyle="red";
+    ctx.font="50px Arial";
+    ctx.fillText("GAME OVER",330,250);
+
+    ctx.fillStyle="white";
+    ctx.font="25px Arial";
+    ctx.fillText("You picked the wrong item!",300,300);
+    ctx.fillText("Press R to Restart",340,340);
+}
+
+/* ================= RESTART ================= */
+function restartGame(){
+    score = 0;
+    level = 1;
+    items = [];
+    gameOver = false;
+    player.x = 430;
+}
+
+/* ================= MAIN LOOP ================= */
+function gameLoop(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    drawPlayer();
+    drawItems();
+    updateItems();
+    drawUI();
+
+    if(gameOver){
+        drawGameOver();
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+setInterval(spawnItem,1000);
+gameLoop();
+</script>
+
+</body>
+</html>
